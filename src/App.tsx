@@ -10,6 +10,7 @@ import "./styles/composer.css";
 import "./styles/diff.css";
 import "./styles/diff-viewer.css";
 import "./styles/debug.css";
+import "./styles/preview.css";
 import { Sidebar } from "./components/Sidebar";
 import { Home } from "./components/Home";
 import { MainHeader } from "./components/MainHeader";
@@ -19,6 +20,7 @@ import { Composer } from "./components/Composer";
 import { GitDiffPanel } from "./components/GitDiffPanel";
 import { GitDiffViewer } from "./components/GitDiffViewer";
 import { DebugPanel } from "./components/DebugPanel";
+import { PreviewPanel } from "./components/PreviewPanel";
 import { useWorkspaces } from "./hooks/useWorkspaces";
 import { useThreads } from "./hooks/useThreads";
 import { useWindowDrag } from "./hooks/useWindowDrag";
@@ -35,6 +37,11 @@ function App() {
   const [centerMode, setCenterMode] = useState<"chat" | "diff">("chat");
   const [selectedDiffPath, setSelectedDiffPath] = useState<string | null>(null);
   const [accessMode, setAccessMode] = useState<AccessMode>("current");
+  const [rightPanelTab, setRightPanelTab] = useState<"activity" | "preview">(
+    "activity",
+  );
+  const [previewUrl, setPreviewUrl] = useState("http://localhost:3000");
+  const [previewNonce, setPreviewNonce] = useState(0);
   const {
     debugOpen,
     setDebugOpen,
@@ -275,17 +282,55 @@ function App() {
             </div>
 
             <div className="right-panel">
-              <GitDiffPanel
-                branchName={gitStatus.branchName || "unknown"}
-                totalAdditions={gitStatus.totalAdditions}
-                totalDeletions={gitStatus.totalDeletions}
-                fileStatus={fileStatus}
-                error={gitStatus.error}
-                files={gitStatus.files}
-                selectedPath={selectedDiffPath}
-                onSelectFile={handleSelectDiff}
-              />
-              <Approvals approvals={approvals} onDecision={handleApprovalDecision} />
+              <div className="right-panel-tabs">
+                <button
+                  type="button"
+                  className={
+                    rightPanelTab === "activity"
+                      ? "tab-button active"
+                      : "tab-button"
+                  }
+                  onClick={() => setRightPanelTab("activity")}
+                >
+                  Activity
+                </button>
+                <button
+                  type="button"
+                  className={
+                    rightPanelTab === "preview"
+                      ? "tab-button active"
+                      : "tab-button"
+                  }
+                  onClick={() => setRightPanelTab("preview")}
+                >
+                  Preview
+                </button>
+              </div>
+              {rightPanelTab === "activity" ? (
+                <>
+                  <GitDiffPanel
+                    branchName={gitStatus.branchName || "unknown"}
+                    totalAdditions={gitStatus.totalAdditions}
+                    totalDeletions={gitStatus.totalDeletions}
+                    fileStatus={fileStatus}
+                    error={gitStatus.error}
+                    files={gitStatus.files}
+                    selectedPath={selectedDiffPath}
+                    onSelectFile={handleSelectDiff}
+                  />
+                  <Approvals
+                    approvals={approvals}
+                    onDecision={handleApprovalDecision}
+                  />
+                </>
+              ) : (
+                <PreviewPanel
+                  url={previewUrl}
+                  onUrlChange={setPreviewUrl}
+                  onReload={() => setPreviewNonce((prev) => prev + 1)}
+                  iframeKey={previewNonce}
+                />
+              )}
             </div>
 
             {centerMode === "chat" && (
